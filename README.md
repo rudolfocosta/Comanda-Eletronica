@@ -1,23 +1,66 @@
-# Comanda-em-PHP
+# Comanda Eletrônica (v2)
 
-Olá pessoal, esse aqui é o meu primeiro projeto que compartilho com vocês. O mesmo trata-se de um sistema de comanda eletrônica em PHP.
-A ideia do projeto é realizar a automatização de pedidos, sendo assim, o sistema conta com 3 personagens basicos, são eles:
+Sistema local de comanda eletrônica para restaurantes: garçom lança pedidos, cozinha produz, entregador entrega e o caixa fecha — tudo na rede local, sem depender de internet.
 
-1 - Garçon: Responsável por realizar o pedido. 
-O garçon irá inserir no sistema, o pedido do cliente que pode está no estabelecimento ou online.
+## Arquitetura
 
-2 - Cozinha: O usuario cozinha irá visuaizar os pedidos que foram lançados pelo Garçon.
-A Cozinha irá visualizar os pedidos realizados e informará ao sistema o status do mesmo, sendo assim ele contará com os seguintes status:
- - Sendo produzido (Quando a cozinha recebe o pedido e da inicio a confecção do pedido, após mudar o status, o garson tambem consegue visualizar o status do mesmo).
- - Entregue. (Quando a cozinha muda o status para entregue, informa ao garçon ou ao motoboy, que o pedido está pronto, e pode seguir até a mesa ou ao cliente).
+Veja [`ARCHITECTURE.md`](ARCHITECTURE.md). Resumo:
 
-3 - Entrega: O usuario entrega, consegue ver os pedidos que foram realizados pela cozinha, e assim conduzir o mesmo até o destino final do pedido, seja ele o cliente no estabelecimento, ou para o delivery.
+| Parte | Tecnologia |
+|---|---|
+| Backend | Node/TypeScript + Fastify, servindo a API a partir do PC do caixa |
+| Banco | SQLite + Drizzle ORM (arquivo único, backup simples) |
+| Desktop (futuro) | Electron (`.exe`) embutindo o servidor |
+| Android (futuro) | Capacitor (APK) sobre a web app |
 
+## Como rodar (desenvolvimento)
 
+Pré-requisitos: Node >= 22 e pnpm.
 
+```powershell
+pnpm install
+Copy-Item packages\api\.env.example packages\api\.env   # ajuste JWT_SECRET, DB_PATH etc.
+pnpm db:migrate
+pnpm dev:api
+```
 
+A API sobe na porta 8787 por padrão. Health check: `GET http://127.0.0.1:8787/health`.
 
+### Criar o primeiro administrador
 
+```powershell
+$env:ADMIN_LOGIN="admin"; $env:ADMIN_PASSWORD="senha-forte-com-14+-caracteres"; $env:ADMIN_NAME="Administrador"
+pnpm db:seed
+```
 
-Para testar e contribuir com o sistema, deixo aqui tambem o Banco de dados "bdComandaEletronica.sql". para vc conseguir utilizar o que já foi desenvolvido, basta importar o banco de dados.
+## Testes
 
+```powershell
+pnpm test:api
+```
+
+Os testes usam um banco temporário e cobrem: autenticação, RBAC, cálculo de preço no servidor (o preço enviado pelo cliente é ignorado), isolamento entre garçons e a máquina de estados do pedido.
+
+## Estrutura
+
+```
+packages/api/src/
+  auth/       login/JWT, usuários e perfis (RBAC)
+  products/   catálogo de produtos
+  customers/  clientes
+  orders/     pedidos, itens, fila da cozinha e entregas
+  db/         schema Drizzle + conexão SQLite
+packages/api/drizzle/   migrations SQL
+packages/api/test/      testes de integração
+```
+
+## Legado
+
+Os arquivos PHP originais deste repositório (fork de `pauloeugenio/Comanda-em-PHP`) permanecem na raiz como referência histórica. O novo backend está em `packages/api/` e não depende deles.
+
+## Segurança
+
+- Preço e total são recalculados no servidor a partir do catálogo — o cliente nunca define valores.
+- Senhas com Argon2id; tokens de acesso curtos + refresh token com rotação e revogação.
+- Acesso por perfil (admin, garçom, cozinha, entregador) validado no backend; garçom só enxerga e altera os próprios pedidos.
+- `.env` nunca é versionado — use `.env.example` como modelo.

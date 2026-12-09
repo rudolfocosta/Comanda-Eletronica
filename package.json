@@ -1,0 +1,17 @@
+{
+  "name": "comanda-eletronica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema local de comanda eletrônica",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @comanda/api dev",
+    "build:api": "pnpm --filter @comanda/api build",
+    "test:api": "pnpm --filter @comanda/api test",
+    "db:migrate": "pnpm --filter @comanda/api db:migrate",
+    "db:seed": "pnpm --filter @comanda/api db:seed"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
