@@ -10,6 +10,7 @@ import { registerUserRoutes } from './auth/users.js';
 import { registerProductRoutes } from './products/routes.js';
 import { registerCustomerRoutes } from './customers/routes.js';
 import { registerOrderRoutes } from './orders/routes.js';
+import { registerCashierRoutes } from './cashier/routes.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const secret = process.env.JWT_SECRET;
@@ -41,5 +42,6 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(registerProductRoutes, { prefix: '/api/v1' });
   await app.register(registerCustomerRoutes, { prefix: '/api/v1' });
   await app.register(registerOrderRoutes, { prefix: '/api/v1' });
+  await app.register(registerCashierRoutes, { prefix: '/api/v1' });
   return app;
 }
