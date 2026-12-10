@@ -1,15 +1,25 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { ApiError, getApiBase, setApiBase } from '../lib/api';
+import { ApiError, getApiBase, request, setApiBase } from '../lib/api';
 
 export function LoginPage() {
   const { login } = useAuth();
+  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showServer, setShowServer] = useState(false);
   const [server, setServer] = useState(getApiBase());
+
+  useEffect(() => {
+    let active = true;
+    request<{ needsSetup: boolean }>('/setup/status')
+      .then((status) => { if (active && status.needsSetup) navigate('/setup', { replace: true }); })
+      .catch(() => { /* sem servidor: mantém login visível para configurar endereço */ });
+    return () => { active = false; };
+  }, [navigate]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,7 +86,7 @@ export function LoginPage() {
             {loading ? 'Verificando acesso…' : 'Entrar'}
           </button>
         </form>
-        <p className="mt-7 border-t border-line pt-4 text-xs leading-5 text-muted">O sistema funciona na rede local do restaurante. Se não conseguir entrar, fale com o administrador.</p>
+        <p className="mt-7 border-t border-line pt-4 text-xs leading-5 text-muted">O sistema funciona na rede local do restaurante. Se não conseguir entrar, fale com o administrador. Primeira instalação? <button className="font-medium text-brand hover:underline" onClick={() => navigate('/setup')} type="button">Criar administrador</button></p>
 
         <button className="mt-4 text-sm font-medium text-brand hover:underline" onClick={() => setShowServer((value) => !value)} type="button">
           {showServer ? 'Ocultar endereço do servidor' : 'Alterar endereço do servidor'}
