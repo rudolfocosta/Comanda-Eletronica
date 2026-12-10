@@ -10,6 +10,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
   const [showServer, setShowServer] = useState(false);
   const [server, setServer] = useState(getApiBase());
 
@@ -21,15 +22,27 @@ export function LoginPage() {
     return () => { active = false; };
   }, [navigate]);
 
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = window.setTimeout(() => setRetryAfter((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (retryAfter > 0 || loading) return;
     setError('');
     setLoading(true);
     try {
       await login(username.trim(), password);
       navigate('/', { replace: true });
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Não foi possível entrar. Tente novamente.');
+      if (cause instanceof ApiError) {
+        setError(cause.message);
+        if (cause.status === 429) setRetryAfter(cause.retryAfterSeconds ?? 60);
+      } else {
+        setError('Não foi possível entrar. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
@@ -79,9 +92,9 @@ export function LoginPage() {
               value={password}
             />
           </label>
-          {error && <p className="rounded-sm border border-alert/25 bg-alert-soft px-3 py-2.5 text-sm text-alert" role="alert">{error}</p>}
-          <button className="inline-flex h-12 w-full items-center justify-center rounded-sm bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-65" disabled={loading} type="submit">
-            {loading ? 'Verificando acesso…' : 'Entrar'}
+          {error && <p className="rounded-sm border border-alert/25 bg-alert-soft px-3 py-2.5 text-sm text-alert" role="alert">{error}{retryAfter > 0 && <span aria-live="polite" className="mt-1 block font-semibold">Tente novamente em {retryAfter} {retryAfter === 1 ? 'segundo' : 'segundos'}.</span>}</p>}
+          <button className="inline-flex h-12 w-full items-center justify-center rounded-sm bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-65" disabled={loading || retryAfter > 0} type="submit">
+            {loading ? 'Verificando acesso…' : retryAfter > 0 ? `Aguarde ${retryAfter}s` : 'Entrar'}
           </button>
         </form>
         <p className="mt-7 border-t border-line pt-4 text-xs leading-5 text-muted">O sistema funciona na rede local do restaurante. Se não conseguir entrar, fale com o administrador. Primeira instalação? <button className="font-medium text-brand hover:underline" onClick={() => navigate('/setup')} type="button">Criar administrador</button></p>

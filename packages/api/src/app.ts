@@ -59,7 +59,11 @@ export async function buildApp(): Promise<FastifyInstance> {
       wildcard: false,
     });
     app.setNotFoundHandler(async (request, reply) => {
-      if (request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/health')) {
+      if (request.method === 'GET' && !request.url.startsWith('/api/') && request.url !== '/health') {
+        // Arquivos com extensão (ex.: /assets/*.js) que não existem DEVEM dar 404 JSON.
+        // Sem isso, o SPA fallback devolvia index.html para um JS ausente e a tela ficava branca.
+        const requestPath = request.url.split('?')[0] ?? '';
+        if (requestPath.includes('.')) return reply.code(404).send({ error: { code: 'not_found', message: 'Rota não encontrada.' } });
         return reply.sendFile('index.html');
       }
       return reply.code(404).send({ error: { code: 'not_found', message: 'Rota não encontrada.' } });

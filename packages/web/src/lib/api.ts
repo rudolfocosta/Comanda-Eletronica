@@ -23,10 +23,12 @@ const USER_KEY = 'comanda.user';
 export class ApiError extends Error {
   code: string;
   status: number;
-  constructor(status: number, code: string, message: string) {
+  retryAfterSeconds?: number;
+  constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -114,7 +116,9 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; message?: string } } | null)?.error;
-    throw new ApiError(response.status, error?.code ?? 'unknown', error?.message ?? 'Não foi possível concluir a operação.');
+    const retryAfterHeader = Number(response.headers.get('retry-after'));
+    const retryAfter = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? Math.ceil(retryAfterHeader) : undefined;
+    throw new ApiError(response.status, error?.code ?? 'unknown', error?.message ?? 'Não foi possível concluir a operação.', retryAfter);
   }
   return payload as T;
 }

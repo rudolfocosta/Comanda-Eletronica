@@ -61,6 +61,23 @@ describe('API MVP', () => {
     expect((await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { login: 'admin', password: 'errada' } })).statusCode).toBe(401);
   });
 
+  it('serve o shell SPA em rotas e dá 404 para assets inexistentes', async () => {
+    process.env.WEB_DIR = join(process.cwd(), '../web/dist');
+    const staticApp = await (await import('../src/app.js')).buildApp();
+    try {
+      const page = await staticApp.inject({ url: '/login' });
+      expect(page.statusCode).toBe(200);
+      expect(page.headers['content-type']).toContain('text/html');
+
+      const missingAsset = await staticApp.inject({ url: '/assets/missing.js' });
+      expect(missingAsset.statusCode).toBe(404);
+      expect(missingAsset.headers['content-type']).toContain('application/json');
+    } finally {
+      await staticApp.close();
+      delete process.env.WEB_DIR;
+    }
+  });
+
   it('restringe administração e calcula pedidos com preço confiável do banco', async () => {
     const denied = await app.inject({ method: 'POST', url: '/api/v1/produtos', headers: { authorization: `Bearer ${waiterToken}` }, payload: { name: 'Suco', priceCents: 700 } });
     expect(denied.statusCode).toBe(403);
