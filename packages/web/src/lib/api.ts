@@ -3,7 +3,9 @@ const SERVER_KEY = 'comanda.server';
 export function getApiBase(): string {
   const stored = localStorage.getItem(SERVER_KEY);
   if (stored) return stored.replace(/\/$/, '');
-  return '';
+  // No APK (Capacitor), a origem é https://localhost — sem servidor configurado, tenta o endereço padrão da LAN.
+  const isCapacitor = window.location.protocol === 'https:' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '';
+  return isCapacitor ? 'http://192.168.0.100:8787' : '';
 }
 
 export function setApiBase(url: string) {

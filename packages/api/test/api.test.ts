@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +25,10 @@ describe('API MVP', () => {
     process.env.JWT_SECRET = 'test-secret-key-at-least-32-characters-long';
     process.env.ACCESS_TOKEN_TTL_MIN = '15';
 
-    await import('../src/migrate.js');
+    // Limpa módulos para garantir que a migração use o DB_PATH correto
+    await vi.resetModules();
+    const { runMigrations } = await import('../src/migrate.js');
+    runMigrations();
     const dbModule = await import('../src/db/index.js');
     db = dbModule.db;
     sqlite = dbModule.sqlite;
