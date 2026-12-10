@@ -24,8 +24,6 @@ describe('API MVP', () => {
     process.env.DB_PATH = join(tempDir, 'test.db');
     process.env.JWT_SECRET = 'test-secret-key-at-least-32-characters-long';
     process.env.ACCESS_TOKEN_TTL_MIN = '15';
-
-    // Limpa módulos para garantir que a migração use o DB_PATH correto
     await vi.resetModules();
     const { runMigrations } = await import('../src/migrate.js');
     runMigrations();
@@ -41,7 +39,7 @@ describe('API MVP', () => {
       { name: 'Outro Garçom', login: 'garcom2', passwordHash, role: 'garcom' },
       { name: 'Cozinha Teste', login: 'cozinha', passwordHash, role: 'cozinha' },
     ]).run();
-    app = (await import('../src/app.js')).buildApp && await (await import('../src/app.js')).buildApp();
+    app = await (await import('../src/app.js')).buildApp();
     adminToken = (await login('admin', 'senha-de-teste-segura')).accessToken;
     waiterToken = (await login('garcom', 'senha-de-teste-segura')).accessToken;
     secondWaiterToken = (await login('garcom2', 'senha-de-teste-segura')).accessToken;
@@ -63,15 +61,10 @@ describe('API MVP', () => {
   it('restringe administração e calcula pedidos com preço confiável do banco', async () => {
     const denied = await app.inject({ method: 'POST', url: '/api/v1/produtos', headers: { authorization: `Bearer ${waiterToken}` }, payload: { name: 'Suco', priceCents: 700 } });
     expect(denied.statusCode).toBe(403);
-
     const product = await app.inject({ method: 'POST', url: '/api/v1/produtos', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: 'Suco', description: 'Laranja', category: 'Bebida', priceCents: 725 } });
     expect(product.statusCode).toBe(201);
     productId = product.json().id;
-
-    const order = await app.inject({
-      method: 'POST', url: '/api/v1/pedidos', headers: { authorization: `Bearer ${waiterToken}` },
-      payload: { type: 'local', tableNumber: 4, items: [{ productId, quantity: 2, priceCents: 1 }] },
-    });
+    const order = await app.inject({ method: 'POST', url: '/api/v1/pedidos', headers: { authorization: `Bearer ${waiterToken}` }, payload: { type: 'local', tableNumber: 4, items: [{ productId, quantity: 2, priceCents: 1 }] } });
     expect(order.statusCode).toBe(201);
     expect(order.json().subtotalCents).toBe(1450);
     expect(order.json().totalCents).toBe(1450);
@@ -82,10 +75,8 @@ describe('API MVP', () => {
     expect(mine.statusCode).toBe(200);
     expect(mine.json()).toHaveLength(1);
     const orderId = mine.json()[0].id;
-
     const wrongOwner = await app.inject({ method: 'PATCH', url: `/api/v1/pedidos/${orderId}/status`, headers: { authorization: `Bearer ${secondWaiterToken}` }, payload: { status: 'cancelado' } });
     expect(wrongOwner.statusCode).toBe(403);
-
     const started = await app.inject({ method: 'PATCH', url: `/api/v1/pedidos/${orderId}/status`, headers: { authorization: `Bearer ${kitchenToken}` }, payload: { status: 'em_preparo' } });
     expect(started.statusCode).toBe(200);
     const ready = await app.inject({ method: 'PATCH', url: `/api/v1/pedidos/${orderId}/status`, headers: { authorization: `Bearer ${kitchenToken}` }, payload: { status: 'pronto' } });

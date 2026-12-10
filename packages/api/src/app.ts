@@ -8,7 +8,8 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ZodError } from 'zod';
 import { AppError } from './lib/errors.js';
-import { authenticate, decorateAuth, registerAuth } from './auth/auth.js';
+import { registerAuth, authenticate, decorateAuth } from './auth/auth.js';
+import { registerSetupRoutes } from './auth/setup.js';
 import { registerUserRoutes } from './auth/users.js';
 import { registerProductRoutes } from './products/routes.js';
 import { registerCustomerRoutes } from './customers/routes.js';
@@ -37,11 +38,12 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
   app.addHook('preHandler', async (request) => {
     if (!request.url.startsWith('/api/v1/')) return;
-    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh')) return;
+    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh') || request.url.startsWith('/api/v1/setup/status') || request.url.startsWith('/api/v1/setup')) return;
     await authenticate(request as never);
   });
 
   await app.register(registerAuth, { prefix: '/api/v1' });
+  await app.register(registerSetupRoutes, { prefix: '/api/v1' });
   await app.register(registerUserRoutes, { prefix: '/api/v1' });
   await app.register(registerProductRoutes, { prefix: '/api/v1' });
   await app.register(registerCustomerRoutes, { prefix: '/api/v1' });

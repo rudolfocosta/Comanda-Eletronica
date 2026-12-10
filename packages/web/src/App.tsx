@@ -2,6 +2,7 @@ import { Navigate, Outlet, type RouteObject } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { Shell } from './components/Shell';
 import { LoginPage } from './pages/LoginPage';
+import { SetupPage } from './pages/SetupPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { NewOrderPage } from './pages/NewOrderPage';
@@ -34,6 +35,7 @@ function Guarded({ roles, children }: { roles?: Role[]; children: React.ReactNod
 }
 
 export const routes: RouteObject[] = [
+  { path: '/setup', element: <SetupPage onComplete={() => window.location.assign('/login')} /> },
   { path: '/login', element: <LoginPage /> },
   {
     element: <Layout />,
