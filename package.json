@@ -9,7 +9,8 @@
     "build:api": "pnpm --filter @comanda/api build",
     "test:api": "pnpm --filter @comanda/api test",
     "db:migrate": "pnpm --filter @comanda/api db:migrate",
-    "db:seed": "pnpm --filter @comanda/api db:seed"
+    "db:seed": "pnpm --filter @comanda/api db:seed",
+    "test:env": "node scripts/test-env.mjs"
   },
   "engines": {
     "node": ">=22"

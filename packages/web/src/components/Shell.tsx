@@ -31,9 +31,8 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[238px] flex-col bg-brand-deep text-white lg:flex">
-        <Link aria-label="Comanda, início" className="flex h-[76px] items-center gap-3 border-b border-white/10 px-6" to="/">
-          <BrandMark />
-          <span><span className="block text-[15px] font-semibold tracking-tight">Comanda</span><span className="mt-0.5 block text-[11px] text-white/50">Operação local</span></span>
+        <Link aria-label="Comandim, início" className="flex h-[76px] items-center gap-3 border-b border-white/10 px-6" to="/">
+          <BrandMark /><span><span className="block text-[15px] font-semibold tracking-tight">Comandim</span><span className="mt-0.5 block text-[11px] text-white/60">Do pedido ao pagamento, tudo na mão.</span></span>
         </Link>
         <div className="px-4 pt-6">
           <p className="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">Turno de hoje</p>
@@ -53,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur-sm lg:hidden">
-        <Link aria-label="Comanda, início" className="flex items-center gap-2.5" to="/"><BrandMark small /><span className="text-sm font-semibold">Comanda</span></Link>
+        <Link aria-label="Comandim, início" className="flex items-center gap-2.5" to="/"><BrandMark small /><span className="text-sm font-semibold">Comandim</span></Link>
         <button aria-expanded={mobileMenu} aria-label="Abrir navegação" className="grid h-10 w-10 place-items-center rounded-sm border border-line bg-surface text-ink" onClick={() => setMobileMenu((open) => !open)} type="button">
           <svg aria-hidden="true" fill="none" height="18" viewBox="0 0 18 18" width="18"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" /></svg>
         </button>
@@ -78,7 +77,7 @@ export function Shell({ children }: { children: ReactNode }) {
 function NavigationLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
   return (
     <NavLink end={item.to === '/'} onClick={onClick} to={item.to} className={({ isActive }) => `group flex h-11 items-center gap-3 rounded-sm px-3 text-sm transition ${isActive ? 'bg-white/10 font-medium text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'}`}>
-      {({ isActive }) => <><span aria-hidden="true" className={`grid h-6 w-6 place-items-center font-mono text-base ${isActive ? 'text-[#f3cd72]' : 'text-white/45 group-hover:text-white/75'}`}>{item.icon}</span>{item.label}{item.to === '/pedidos/novo' && <span className="ml-auto font-mono text-[10px] text-white/40">+</span>}</>}
+      {({ isActive }) => <><span aria-hidden="true" className={`grid h-6 w-6 place-items-center font-mono text-base ${isActive ? 'text-signal' : 'text-white/45 group-hover:text-white/75'}`}>{item.icon}</span>{item.label}{item.to === '/pedidos/novo' && <span className="ml-auto font-mono text-[10px] text-white/40">+</span>}</>}
     </NavLink>
   );
 }

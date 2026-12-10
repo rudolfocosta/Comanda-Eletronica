@@ -43,8 +43,11 @@ export function SetupPage({ onComplete }: { onComplete: () => void }) {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-4 py-8">
-      <section className="w-full max-w-[440px] rounded-sm border border-line bg-surface p-6 shadow-[0_16px_48px_rgba(20,38,31,0.08)] sm:p-9">
-        <div className="mb-7 flex items-center gap-3"><BrandMark /><span><strong className="block text-sm">Comanda</strong><span className="mt-0.5 block text-xs text-muted">Configuração inicial</span></span></div>
+      <section className="w-full max-w-[440px] rounded-sm border border-line bg-surface p-6 shadow-[0_16px_48px_rgba(45,8,37,0.12)] sm:p-9">
+        <div className="mb-7 flex items-center gap-3">
+          <BrandMark />
+          <span><strong className="block text-sm">Comandim</strong><span className="mt-0.5 block text-xs text-muted">Configuração inicial</span></span>
+        </div>
         {status === 'loading' ? (
           <p aria-live="polite" className="py-8 text-center text-sm text-ink-soft">Verificando instalação…</p>
         ) : status === 'setup' ? (

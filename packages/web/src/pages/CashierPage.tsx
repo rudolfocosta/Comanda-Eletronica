@@ -28,7 +28,7 @@ interface OrderRow {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  aberto: 'bg-signal', em_preparo: 'bg-[#bf8120]', pronto: 'bg-ok', entregue: 'bg-brand', finalizado: 'bg-brand-deep', cancelado: 'bg-alert',
+  aberto: 'bg-signal', em_preparo: 'bg-brand', pronto: 'bg-ok', entregue: 'bg-brand', finalizado: 'bg-brand-deep', cancelado: 'bg-alert',
 };
 
 export function CashierPage() {

@@ -44,13 +44,10 @@ export function LoginPage() {
         </div>
       </div>
 
-      <section className="relative w-full max-w-[410px] rounded-sm border border-line bg-surface px-7 py-8 shadow-[0_16px_48px_rgba(20,38,31,0.08)] sm:px-10 sm:py-10 lg:ml-[21%]">
-        <div className="mb-8 flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-sm bg-brand text-lg font-semibold text-white">C</span>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">Comanda</p>
-            <p className="mt-0.5 text-xs text-muted">Operação local</p>
-          </div>
+      <section className="relative w-full max-w-[410px] rounded-sm border border-line bg-surface px-7 py-8 shadow-[0_16px_48px_rgba(45,8,37,0.12)] sm:px-10 sm:py-10 lg:ml-[21%]">
+        <div className="mb-8">
+          <img alt="Comandim" className="h-auto w-[190px] max-w-full" src="/comanda-logo.png" />
+          <p className="mt-3 text-sm font-medium text-brand">Do pedido ao pagamento, tudo na mão.</p>
         </div>
 
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.04em] text-ink">Entre para operar</h1>

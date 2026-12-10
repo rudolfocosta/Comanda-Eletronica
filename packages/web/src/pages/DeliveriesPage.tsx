@@ -45,7 +45,7 @@ export function DeliveriesPage() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           <section>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">Para sair <span className="rounded-sm bg-signal-soft px-1.5 py-0.5 font-mono text-[11px] text-[#7a5609]">{pending.length}</span></h2>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">Para sair <span className="rounded-sm bg-signal-soft px-1.5 py-0.5 font-mono text-[11px] text-signal">{pending.length}</span></h2>
             {pending.length === 0 ? <p className="rounded-sm border border-dashed border-line-strong bg-surface px-4 py-8 text-center text-sm text-ink-soft">Nada pronto no momento.</p> : (
               <ul className="space-y-3">
                 {pending.map((entry) => (

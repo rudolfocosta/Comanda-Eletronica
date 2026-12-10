@@ -3,7 +3,7 @@ import { verify as argonVerify } from '@node-rs/argon2';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { db } from '../db/index.js';
+import { db, sqlite } from '../db/index.js';
 import { sessions, users } from '../db/schema.js';
 import { AppError, forbidden, unauthorized } from '../lib/errors.js';
 
@@ -78,11 +78,11 @@ export async function registerAuth(app: FastifyInstance) {
     const replacement = randomBytes(48).toString('base64url');
     const newSessionId = randomUUID();
     const expiresAt = new Date(Date.now() + refreshDays * 86400_000).toISOString();
-    const rotate = db.transaction(() => {
+    const rotate = sqlite.transaction(() => {
       db.update(sessions).set({ revokedAt: new Date().toISOString() }).where(eq(sessions.id, session.id)).run();
       db.insert(sessions).values({ id: newSessionId, userId: user.id, tokenHash: hashToken(replacement), expiresAt }).run();
     });
-    (rotate as unknown as () => void)();
+    rotate();
     const accessToken = app.jwt.sign({ sub: String(user.id), role: user.role }, { expiresIn: `${accessMinutes}m` });
     return reply.send({ accessToken, refreshToken: replacement, user: { id: user.id, name: user.name, role: user.role } });
   });

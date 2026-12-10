@@ -57,7 +57,7 @@ export function KitchenPage() {
                     <h2 className="mt-0.5 text-lg font-semibold leading-tight">{orderTitle(order)}</h2>
                     <p className="mt-0.5 text-xs text-muted">Entrou às {formatTime(order.createdAt)}</p>
                   </div>
-                  <span className={`font-mono text-[10px] font-semibold uppercase tracking-wide ${order.status === 'em_preparo' ? 'text-ok' : 'text-[#7a4d05]'}`}>{order.status === 'em_preparo' ? 'Em preparo' : 'Novo'}</span>
+                  <span className={`font-mono text-[10px] font-semibold uppercase tracking-wide ${order.status === 'em_preparo' ? 'text-ok' : 'text-brand'}`}>{order.status === 'em_preparo' ? 'Em preparo' : 'Novo'}</span>
                 </div>
               </header>
               <ul className="flex-1 space-y-2.5 px-4 py-3.5">
@@ -67,7 +67,7 @@ export function KitchenPage() {
                   </li>
                 ))}
               </ul>
-              {order.note && <p className="mx-4 mb-3 rounded-sm bg-signal-soft px-3 py-2 text-xs leading-5 text-[#6b4d05]">{order.note}</p>}
+              {order.note && <p className="mx-4 mb-3 rounded-sm bg-signal-soft px-3 py-2 text-xs leading-5 text-brand">{order.note}</p>}
               <footer className="border-t border-line p-3">
                 {order.status === 'aberto' ? (
                   <button className="h-12 w-full rounded-sm bg-brand text-sm font-semibold text-white transition hover:bg-brand-deep disabled:opacity-60" disabled={busyId === order.id} onClick={() => advance(order, 'em_preparo')} type="button">{busyId === order.id ? 'Atualizando…' : 'Iniciar preparo'}</button>

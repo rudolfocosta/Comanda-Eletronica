@@ -7,6 +7,7 @@ let app: Awaited<ReturnType<typeof import('../src/app.js').buildApp>>;
 let db: typeof import('../src/db/index.js').db;
 let sqlite: typeof import('../src/db/index.js').sqlite;
 let adminToken = '';
+let adminRefreshToken = '';
 let waiterToken = '';
 let kitchenToken = '';
 let secondWaiterToken = '';
@@ -40,7 +41,9 @@ describe('API MVP', () => {
       { name: 'Cozinha Teste', login: 'cozinha', passwordHash, role: 'cozinha' },
     ]).run();
     app = await (await import('../src/app.js')).buildApp();
-    adminToken = (await login('admin', 'senha-de-teste-segura')).accessToken;
+    const adminLogin = await login('admin', 'senha-de-teste-segura');
+    adminToken = adminLogin.accessToken;
+    adminRefreshToken = adminLogin.refreshToken;
     waiterToken = (await login('garcom', 'senha-de-teste-segura')).accessToken;
     secondWaiterToken = (await login('garcom2', 'senha-de-teste-segura')).accessToken;
     kitchenToken = (await login('cozinha', 'senha-de-teste-segura')).accessToken;
@@ -83,5 +86,29 @@ describe('API MVP', () => {
     expect(ready.statusCode).toBe(200);
     const invalidTransition = await app.inject({ method: 'PATCH', url: `/api/v1/pedidos/${orderId}/status`, headers: { authorization: `Bearer ${kitchenToken}` }, payload: { status: 'finalizado', paymentMethod: 'pix' } });
     expect(invalidTransition.statusCode).toBe(403);
+  });
+
+  it('rotaciona o refresh token uma única vez e revoga o token anterior', async () => {
+    const refreshed = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      payload: { refreshToken: adminRefreshToken },
+    });
+    expect(refreshed.statusCode).toBe(200);
+    expect(refreshed.json().user.role).toBe('admin');
+    expect(refreshed.json().refreshToken).not.toBe(adminRefreshToken);
+
+    const products = await app.inject({
+      url: '/api/v1/produtos',
+      headers: { authorization: `Bearer ${refreshed.json().accessToken}` },
+    });
+    expect(products.statusCode).toBe(200);
+
+    const reused = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      payload: { refreshToken: adminRefreshToken },
+    });
+    expect(reused.statusCode).toBe(401);
   });
 });

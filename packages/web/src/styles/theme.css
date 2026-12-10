@@ -3,20 +3,20 @@
 @theme {
   --color-paper: #faf9f6;
   --color-surface: #ffffff;
-  --color-ink: #1b1f23;
-  --color-ink-soft: #4b545e;
-  --color-muted: #7c8794;
-  --color-line: #e3e0d8;
-  --color-line-strong: #c9c4b8;
-  --color-brand: #1f4d3d;
-  --color-brand-deep: #12332a;
-  --color-brand-soft: #e7efea;
-  --color-signal: #d99b1c;
-  --color-signal-soft: #fbf0d8;
+  --color-ink: #2d0825;
+  --color-ink-soft: #594451;
+  --color-muted: #81727d;
+  --color-line: #e8dedb;
+  --color-line-strong: #cdbdc2;
+  --color-brand: #3b052d;
+  --color-brand-deep: #28021f;
+  --color-brand-soft: #f0e7ee;
+  --color-signal: #fb3c00;
+  --color-signal-soft: #fff0e8;
   --color-alert: #b33a2b;
   --color-alert-soft: #f8e7e3;
-  --color-ok: #2f6b4f;
-  --color-ok-soft: #e4f0e8;
+  --color-ok: #3f735b;
+  --color-ok-soft: #e5efe9;
 
   --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;

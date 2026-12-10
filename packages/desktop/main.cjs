@@ -39,6 +39,26 @@ function runtimePath(...segments) {
   return app.isPackaged ? packaged : dev;
 }
 
+function ensureDesktopJwtSecret(dataDir, configuredSecret) {
+  const configured = configuredSecret?.trim();
+  if (configured && configured.length >= 32) return configured;
+  if (configured) throw new Error('JWT_SECRET está definido, mas é curto demais (mínimo 32 caracteres).');
+
+  const secretPath = path.join(dataDir, '.jwt-secret');
+  if (fs.existsSync(secretPath)) {
+    const existing = fs.readFileSync(secretPath, 'utf8').trim();
+    if (existing.length >= 32) return existing;
+    throw new Error(`Arquivo de segredo JWT inválido em ${secretPath}.`);
+  }
+
+  fs.mkdirSync(dataDir, { recursive: true });
+  const secret = randomBytes(48).toString('base64url');
+  const temporaryPath = `${secretPath}.tmp-${process.pid}`;
+  fs.writeFileSync(temporaryPath, `${secret}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+  fs.renameSync(temporaryPath, secretPath);
+  return secret;
+}
+
 function startApi() {
   const apiRoot = runtimePath('api');
   const serverEntry = path.join(apiRoot, 'dist', 'server.js');
@@ -63,7 +83,7 @@ function startApi() {
     DB_PATH: dbPath,
     WEB_DIR: webRoot,
     LOG_LEVEL: 'info',
-    JWT_SECRET: process.env.JWT_SECRET ?? randomBytes(48).toString('base64url'),
+    JWT_SECRET: ensureDesktopJwtSecret(dataDir, process.env.JWT_SECRET),
   };
 
   apiProcess = spawn(process.execPath, [serverEntry], {

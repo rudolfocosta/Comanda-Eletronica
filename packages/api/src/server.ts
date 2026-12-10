@@ -1,8 +1,8 @@
 import { buildApp } from './app.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { runMigrations } from './migrate.js';
+import { ensureJwtSecretFromEnv } from './auth/jwt-secret.js';
 
 const envPath = resolve(process.cwd(), '.env');
 if (existsSync(envPath)) {
@@ -12,9 +12,7 @@ if (existsSync(envPath)) {
   }
 }
 
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  process.env.JWT_SECRET = randomBytes(48).toString('base64url');
-}
+process.env.JWT_SECRET = ensureJwtSecretFromEnv();
 
 runMigrations();
 
