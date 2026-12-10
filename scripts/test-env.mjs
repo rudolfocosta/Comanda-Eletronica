@@ -20,10 +20,12 @@ if (!existsSync(serverEntry)) {
 }
 mkdirSync(dir, { recursive: true });
 
+const webDir = join(root, 'packages', 'web', 'dist');
 const env = {
   ...process.env,
   DB_PATH: join(dir, 'comanda.db'),
   JWT_SECRET_FILE: join(dir, '.jwt-secret'),
+  WEB_DIR: existsSync(join(webDir, 'index.html')) ? webDir : '',
   PORT: String(port),
   HOST: '127.0.0.1',
 };
