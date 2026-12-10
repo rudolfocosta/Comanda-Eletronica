@@ -10,3 +10,9 @@ Thumbs.db
 
 # Conteúdo não relacionado a este projeto
 videos/
+packages/desktop/runtime/
+packages/desktop/dist/
+*.keystore
+android.keystore
+packages/web/android/keystore.properties
+packages/web/android/comanda-release.keystore

@@ -30,8 +30,8 @@ describe('API MVP', () => {
     db = dbModule.db;
     sqlite = dbModule.sqlite;
     const schema = await import('../src/db/schema.js');
-    const argon2 = (await import('argon2')).default;
-    const passwordHash = await argon2.hash('senha-de-teste-segura', { type: argon2.argon2id });
+    const { hash: argonHash, Algorithm } = await import('@node-rs/argon2');
+    const passwordHash = await argonHash('senha-de-teste-segura', { algorithm: Algorithm.Argon2id });
     db.insert(schema.users).values([
       { name: 'Admin Teste', login: 'admin', passwordHash, role: 'admin' },
       { name: 'Garçom Teste', login: 'garcom', passwordHash, role: 'garcom' },

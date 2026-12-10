@@ -3,6 +3,9 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import jwt from '@fastify/jwt';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { ZodError } from 'zod';
 import { AppError } from './lib/errors.js';
 import { authenticate, decorateAuth, registerAuth } from './auth/auth.js';
@@ -33,7 +36,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.get('/health', async () => ({ status: 'ok' }));
   app.addHook('preHandler', async (request) => {
-    if (request.url.startsWith('/health') || request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh')) return;
+    if (!request.url.startsWith('/api/v1/')) return;
+    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh')) return;
     await authenticate(request as never);
   });
 
@@ -43,5 +47,22 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(registerCustomerRoutes, { prefix: '/api/v1' });
   await app.register(registerOrderRoutes, { prefix: '/api/v1' });
   await app.register(registerCashierRoutes, { prefix: '/api/v1' });
+
+  // UI embarcada (desktop .exe): serve o build do front na mesma origem da API.
+  const webDir = process.env.WEB_DIR ? resolve(process.env.WEB_DIR) : resolve(process.cwd(), '../web/dist');
+  if (existsSync(webDir)) {
+    await app.register(fastifyStatic, {
+      root: webDir,
+      prefix: '/',
+      wildcard: false,
+    });
+    app.setNotFoundHandler(async (request, reply) => {
+      if (request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/health')) {
+        return reply.sendFile('index.html');
+      }
+      return reply.code(404).send({ error: { code: 'not_found', message: 'Rota não encontrada.' } });
+    });
+  }
+
   return app;
 }

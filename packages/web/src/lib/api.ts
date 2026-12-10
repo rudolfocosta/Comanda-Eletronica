@@ -1,4 +1,18 @@
-const BASE = '/api/v1';
+const SERVER_KEY = 'comanda.server';
+
+export function getApiBase(): string {
+  const stored = localStorage.getItem(SERVER_KEY);
+  if (stored) return stored.replace(/\/$/, '');
+  return '';
+}
+
+export function setApiBase(url: string) {
+  const normalized = url.trim().replace(/\/$/, '');
+  if (normalized) localStorage.setItem(SERVER_KEY, normalized);
+  else localStorage.removeItem(SERVER_KEY);
+}
+
+const BASE = () => `${getApiBase()}/api/v1`;
 
 const ACCESS_KEY = 'comanda.access';
 const REFRESH_KEY = 'comanda.refresh';
@@ -49,7 +63,7 @@ let refreshing: Promise<boolean> | null = null;
 async function refreshSession(): Promise<boolean> {
   const refreshToken = tokens.refresh();
   if (!refreshToken) return false;
-  const response = await fetch(`${BASE}/auth/refresh`, {
+  const response = await fetch(`${BASE()}/auth/refresh`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ refreshToken }),
@@ -80,7 +94,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
 
   let response: Response;
   try {
-    response = await fetch(`${BASE}${path}`, { ...init, headers });
+    response = await fetch(`${BASE()}${path}`, { ...init, headers });
   } catch {
     throw new ApiError(0, 'network_error', 'Sem conexão com o servidor. Verifique o Wi-Fi e tente novamente.');
   }

@@ -1,4 +1,4 @@
-import argon2 from 'argon2';
+import { hash as argonHash, Algorithm } from '@node-rs/argon2';
 import { db } from './db/index.js';
 import { users } from './db/schema.js';
 import { eq } from 'drizzle-orm';
@@ -13,7 +13,7 @@ if (!login || !password || password.length < 14) {
   if (found) {
     console.log('Administrador já existe; seed não alterou dados.');
   } else {
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    const passwordHash = await argonHash(password, { algorithm: Algorithm.Argon2id });
     db.insert(users).values({ name: process.env.ADMIN_NAME?.trim() || 'Administrador', login, passwordHash, role: 'admin' }).run();
     console.log(`Administrador '${login}' criado. Guarde as credenciais com segurança.`);
   }

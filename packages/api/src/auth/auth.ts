@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import argon2 from 'argon2';
+import { verify as argonVerify } from '@node-rs/argon2';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -55,7 +55,7 @@ export async function registerAuth(app: FastifyInstance) {
     const parsed = loginBody.safeParse(request.body);
     if (!parsed.success) throw new AppError(400, 'validation_error', 'Informe login e senha válidos.');
     const user = db.select().from(users).where(and(eq(users.login, parsed.data.login), eq(users.active, true))).get();
-    if (!user || !(await argon2.verify(user.passwordHash, parsed.data.password))) throw unauthorized('Login ou senha inválidos.');
+    if (!user || !(await argonVerify(user.passwordHash, parsed.data.password))) throw unauthorized('Login ou senha inválidos.');
 
     const refreshToken = randomBytes(48).toString('base64url');
     const expiresAt = new Date(Date.now() + refreshDays * 86400_000).toISOString();

@@ -1,0 +1,11 @@
+{
+  "appId": "com.comanda.eletronica",
+  "appName": "Comanda",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

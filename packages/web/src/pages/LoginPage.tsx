@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../lib/auth';
-import { ApiError } from '../lib/api';
+import { ApiError, getApiBase, setApiBase } from '../lib/api';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -8,6 +8,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showServer, setShowServer] = useState(false);
+  const [server, setServer] = useState(getApiBase());
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +77,20 @@ export function LoginPage() {
           </button>
         </form>
         <p className="mt-7 border-t border-line pt-4 text-xs leading-5 text-muted">O sistema funciona na rede local do restaurante. Se não conseguir entrar, fale com o administrador.</p>
+
+        <button className="mt-4 text-sm font-medium text-brand hover:underline" onClick={() => setShowServer((value) => !value)} type="button">
+          {showServer ? 'Ocultar endereço do servidor' : 'Alterar endereço do servidor'}
+        </button>
+        {showServer && (
+          <form className="mt-3 space-y-2 rounded-sm border border-line bg-paper p-3" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setApiBase(server); window.location.reload(); }}>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-ink">Endereço do PC do caixa (IP:8787)</span>
+              <input className="h-10 w-full rounded-sm border border-line-strong bg-white px-3 font-mono text-sm outline-none focus:border-brand" onChange={(event) => setServer(event.target.value)} placeholder="http://192.168.0.10:8787" value={server} />
+            </label>
+            <button className="h-10 w-full rounded-sm bg-brand text-sm font-semibold text-white" type="submit">Salvar servidor</button>
+            <p className="text-[11px] leading-4 text-muted">No APK dos garçons, use o IP do PC do caixa na mesma rede Wi-Fi.</p>
+          </form>
+        )}
       </section>
     </main>
   );

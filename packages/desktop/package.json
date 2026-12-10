@@ -1,0 +1,41 @@
+{
+  "name": "comanda-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Comanda Eletrônica — app desktop (caixa). Sobe a API local e abre a web app.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:installer": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^36.4.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.comanda.eletronica.desktop",
+    "productName": "Comanda",
+    "directories": { "output": "dist" },
+    "files": [
+      "main.cjs",
+      "preload.cjs"
+    ],
+    "extraResources": [
+      { "from": "runtime/api/dist", "to": "api/dist", "filter": ["**/*"] },
+      { "from": "runtime/api/drizzle", "to": "api/drizzle", "filter": ["**/*"] },
+      { "from": "runtime/api/package.json", "to": "api/package.json" },
+      { "from": "runtime/api/node_modules", "to": "api/node_modules", "filter": ["**/*"] },
+      { "from": "runtime/web", "to": "web", "filter": ["**/*"] }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Comanda-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
