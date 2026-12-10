@@ -12,6 +12,9 @@ let waiterToken = '';
 let kitchenToken = '';
 let secondWaiterToken = '';
 let productId = 0;
+let clonedProductId = 0;
+let categoryId = 0;
+let individualCustomerId: number | null = null;
 let tempDir = '';
 
 async function login(loginName: string, password: string) {
@@ -88,6 +91,7 @@ describe('API MVP', () => {
     expect(order.statusCode).toBe(201);
     expect(order.json().subtotalCents).toBe(1450);
     expect(order.json().totalCents).toBe(1450);
+    expect(order.json().customerName).toBe('');
   });
 
   it('isola pedidos do garçom e aplica transições por perfil', async () => {
@@ -127,5 +131,126 @@ describe('API MVP', () => {
       payload: { refreshToken: adminRefreshToken },
     });
     expect(reused.statusCode).toBe(401);
+  });
+
+  it('cria comanda individual: nome na comanda e cliente no cadastro por telefone', async () => {
+    const order = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pedidos',
+      headers: { authorization: `Bearer ${waiterToken}` },
+      payload: {
+        type: 'local',
+        tableNumber: 7,
+        customerName: 'Maria Silva',
+        customerPhone: '(11) 99999-1234',
+        items: [{ productId, quantity: 1 }],
+      },
+    });
+    expect(order.statusCode).toBe(201);
+    expect(order.json().customerName).toBe('Maria Silva');
+    individualCustomerId = order.json().customerId;
+    expect(individualCustomerId).toBeGreaterThan(0);
+
+    const customers = await app.inject({
+      url: '/api/v1/clientes?search=Maria',
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(customers.statusCode).toBe(200);
+    expect(customers.json().some((customer: { name: string; phone: string }) => customer.name === 'Maria Silva' && customer.phone === '(11) 99999-1234')).toBe(true);
+
+    const namedOnly = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pedidos',
+      headers: { authorization: `Bearer ${waiterToken}` },
+      payload: {
+        type: 'local',
+        tableNumber: 8,
+        customerName: 'João Sem Telefone',
+        items: [{ productId, quantity: 1 }],
+      },
+    });
+    expect(namedOnly.statusCode).toBe(201);
+    expect(namedOnly.json().customerName).toBe('João Sem Telefone');
+    expect(namedOnly.json().customerId).toBeNull();
+  });
+
+  it('duplica produto retornando cópia editável com categoria resolvida', async () => {
+    const duplicated = await app.inject({
+      method: 'POST',
+      url: `/api/v1/produtos/${productId}/duplicar`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { name: 'Suco de L.laranja com hortelã', priceCents: 825 },
+    });
+    expect(duplicated.statusCode).toBe(201);
+    clonedProductId = duplicated.json().id;
+    expect(clonedProductId).not.toBe(productId);
+    expect(duplicated.json().name).toBe('Suco de L.laranja com hortelã');
+    expect(duplicated.json().priceCents).toBe(825);
+    expect(duplicated.json().category).toBe('Bebida');
+    expect(duplicated.json().active).toBe(true);
+
+    const forbiddenDuplicate = await app.inject({
+      method: 'POST',
+      url: `/api/v1/produtos/${productId}/duplicar`,
+      headers: { authorization: `Bearer ${waiterToken}` },
+      payload: {},
+    });
+    expect(forbiddenDuplicate.statusCode).toBe(403);
+  });
+
+  it('cadastra, busca e renomeia categorias refletindo nos produtos', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/categorias',
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { name: 'Sobremesas' },
+    });
+    expect(created.statusCode).toBe(201);
+    categoryId = created.json().id;
+
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/api/v1/categorias',
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { name: 'Sobremesas' },
+    });
+    expect(duplicate.statusCode).toBe(409);
+
+    const searched = await app.inject({
+      url: '/api/v1/categorias?search=Sobre',
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(searched.statusCode).toBe(200);
+    expect(searched.json().map((item: { id: number }) => item.id)).toContain(categoryId);
+
+    const product = await app.inject({
+      method: 'POST',
+      url: '/api/v1/produtos',
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { name: 'Pudim', categoryId, priceCents: 900 },
+    });
+    expect(product.statusCode).toBe(201);
+    expect(product.json().category).toBe('Sobremesas');
+
+    const renamed = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/categorias/${categoryId}`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { name: 'Doces' },
+    });
+    expect(renamed.statusCode).toBe(200);
+
+    const products = await app.inject({
+      url: '/api/v1/produtos?search=Pudim',
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(products.json()[0].category).toBe('Doces');
+
+    const blockedDelete = await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/categorias/${categoryId}`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(blockedDelete.statusCode).toBe(409);
   });
 });

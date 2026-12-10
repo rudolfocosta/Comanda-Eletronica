@@ -11,7 +11,14 @@ export interface Product {
   name: string;
   description: string;
   category: string;
+  categoryId: number | null;
   priceCents: number;
+  active: boolean;
+}
+
+export interface Category {
+  id: number;
+  name: string;
   active: boolean;
 }
 
@@ -39,6 +46,7 @@ export interface OrderItem {
 export interface Order {
   id: number;
   customerId: number | null;
+  customerName: string;
   waiterId: number;
   tableNumber: number | null;
   type: OrderType;

@@ -4,10 +4,22 @@ import { z } from 'zod';
 import { authorize } from '../auth/auth.js';
 import { db, sqlite } from '../db/index.js';
 import { customers, orderItems, orders, orderStatusLog, products } from '../db/schema.js';
+import { orderCustomerInput, upsertCustomerForOrder } from '../customers/routes.js';
 import { AppError, forbidden, notFound } from '../lib/errors.js';
 
 const itemInput = z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(99), note: z.string().trim().max(300).default('') });
-const createOrderInput = z.object({ customerId: z.number().int().positive().nullable().optional(), tableNumber: z.number().int().min(1).max(999).nullable().optional(), type: z.enum(['local', 'balcao', 'delivery']), deliveryFeeCents: z.number().int().min(0).max(100_000_000).default(0), note: z.string().trim().max(1000).default(''), items: z.array(itemInput).min(1).max(50) });
+const createOrderInput = z.object({
+  customerId: z.number().int().positive().nullable().optional(),
+  customerName: z.string().trim().min(1).max(160).optional(),
+  customerPhone: z.string().trim().max(30).optional(),
+  customerAddress: z.string().trim().max(300).optional(),
+  customerComplement: z.string().trim().max(200).optional(),
+  tableNumber: z.number().int().min(1).max(999).nullable().optional(),
+  type: z.enum(['local', 'balcao', 'delivery']),
+  deliveryFeeCents: z.number().int().min(0).max(100_000_000).default(0),
+  note: z.string().trim().max(1000).default(''),
+  items: z.array(itemInput).min(1).max(50),
+});
 const statuses = ['aberto', 'em_preparo', 'pronto', 'entregue', 'finalizado', 'cancelado'] as const;
 const statusInput = z.object({ status: z.enum(statuses), paymentMethod: z.enum(['dinheiro', 'cartao', 'pix']).optional(), changeCents: z.number().int().min(0).optional() });
 const transitions: Record<(typeof statuses)[number], readonly (typeof statuses)[number][]> = {
@@ -22,7 +34,7 @@ export async function registerOrderRoutes(app: FastifyInstance) {
     if (!parsed.success) throw new AppError(400, 'validation_error', 'Dados do pedido inválidos.');
     const input = parsed.data;
     if (input.type === 'local' && !input.tableNumber) throw new AppError(400, 'validation_error', 'Informe a mesa para pedidos locais.');
-    if (input.type === 'delivery' && !input.customerId) throw new AppError(400, 'validation_error', 'Selecione o cliente para delivery.');
+    if (input.type === 'delivery' && !input.customerId && !input.customerName) throw new AppError(400, 'validation_error', 'Selecione o cliente ou informe o nome para delivery.');
     if (input.type !== 'delivery' && input.deliveryFeeCents !== 0) throw new AppError(400, 'validation_error', 'Taxa de entrega só pode ser aplicada a delivery.');
 
     const quantities = new Map<number, { quantity: number; note: string }>();
@@ -43,7 +55,14 @@ export async function registerOrderRoutes(app: FastifyInstance) {
     }
     const now = new Date().toISOString();
     const create = sqlite.transaction(() => {
-      const order = db.insert(orders).values({ customerId: input.customerId ?? null, waiterId: actor.id, tableNumber: input.tableNumber ?? null, type: input.type, subtotalCents, deliveryFeeCents: input.deliveryFeeCents, totalCents: subtotalCents + input.deliveryFeeCents, note: input.note, createdAt: now, updatedAt: now }).returning().get();
+      const customer = upsertCustomerForOrder({
+        customerId: input.customerId,
+        name: input.customerName,
+        phone: input.customerPhone,
+        address: input.customerAddress,
+        complement: input.customerComplement,
+      });
+      const order = db.insert(orders).values({ customerId: customer.id, customerName: customer.name, waiterId: actor.id, tableNumber: input.tableNumber ?? null, type: input.type, subtotalCents, deliveryFeeCents: input.deliveryFeeCents, totalCents: subtotalCents + input.deliveryFeeCents, note: input.note, createdAt: now, updatedAt: now }).returning().get();
       for (const [productId, item] of quantities) db.insert(orderItems).values({ orderId: order.id, productId, quantity: item.quantity, unitPriceCents: priceMap.get(productId)!, note: item.note }).run();
       db.insert(orderStatusLog).values({ orderId: order.id, fromStatus: null, toStatus: 'aberto', userId: actor.id, createdAt: now }).run();
       return order;
@@ -101,6 +120,6 @@ export async function registerOrderRoutes(app: FastifyInstance) {
   app.get('/entregas', { preHandler: authorize('admin', 'entregador') }, async (request) => {
     const actor = request.currentUser!;
     if (!['admin', 'entregador'].includes(actor.role)) throw forbidden();
-    return db.select({ orderId: orders.id, type: orders.type, status: orders.status, totalCents: orders.totalCents, customerName: customers.name, phone: customers.phone, address: customers.address, complement: customers.complement, createdAt: orders.createdAt }).from(orders).leftJoin(customers, eq(orders.customerId, customers.id)).where(and(inArray(orders.status, ['pronto', 'entregue']), inArray(orders.type, ['delivery', 'local']))).orderBy(orders.createdAt).limit(100).all();
+    return db.select({ orderId: orders.id, type: orders.type, status: orders.status, totalCents: orders.totalCents, customerName: orders.customerName, phone: customers.phone, address: customers.address, complement: customers.complement, createdAt: orders.createdAt }).from(orders).leftJoin(customers, eq(orders.customerId, customers.id)).where(and(inArray(orders.status, ['pronto', 'entregue']), inArray(orders.type, ['delivery', 'local']))).orderBy(orders.createdAt).limit(100).all();
   });
 }

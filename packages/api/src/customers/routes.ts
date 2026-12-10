@@ -8,6 +8,56 @@ import { AppError, conflict, notFound } from '../lib/errors.js';
 
 const customerInput = z.object({ name: z.string().trim().min(1).max(160), phone: z.string().trim().min(8).max(30), address: z.string().trim().max(300).default(''), complement: z.string().trim().max(200).default('') });
 
+export const orderCustomerInput = z.object({
+  name: z.string().trim().min(1).max(160).optional(),
+  phone: z.string().trim().max(30).optional(),
+  address: z.string().trim().max(300).optional(),
+  complement: z.string().trim().max(200).optional(),
+});
+
+function digits(value: string) {
+  return value.replace(/\D/g, '');
+}
+
+export function upsertCustomerForOrder(input: { customerId?: number | null | undefined; name?: string | undefined; phone?: string | undefined; address?: string | undefined; complement?: string | undefined }) {
+  const phone = input.phone?.trim() ?? '';
+  const name = input.name?.trim() ?? '';
+
+  // 1) Cliente já selecionado: atualiza nome/endereço informados.
+  if (input.customerId) {
+    const existing = db.select().from(customers).where(and(eq(customers.id, input.customerId), isNull(customers.deletedAt))).get();
+    if (!existing) throw new AppError(400, 'invalid_customer', 'Cliente não encontrado.');
+    if (name || input.address !== undefined || input.complement !== undefined) {
+      db.update(customers).set({
+        name: name || existing.name,
+        address: input.address ?? existing.address,
+        complement: input.complement ?? existing.complement,
+      }).where(eq(customers.id, existing.id)).run();
+      return { id: existing.id, name: name || existing.name };
+    }
+    return { id: existing.id, name: existing.name };
+  }
+
+  // 2) Sem cliente selecionado: o nome digitado vira comanda individual.
+  if (name && phone) {
+    const phoneDigits = digits(phone);
+    if (phoneDigits.length >= 8) {
+      const existing = db.select().from(customers).where(and(eq(customers.phone, phone), isNull(customers.deletedAt))).get()
+        ?? db.select().from(customers).where(and(eq(customers.phone, phoneDigits), isNull(customers.deletedAt))).get();
+      if (existing) {
+        db.update(customers).set({ name, phone: existing.phone, address: input.address ?? existing.address, complement: input.complement ?? existing.complement }).where(eq(customers.id, existing.id)).run();
+        return { id: existing.id, name };
+      }
+      const customer = db.insert(customers).values({ name, phone, address: input.address ?? '', complement: input.complement ?? '' }).returning().get();
+      return { id: customer.id, name: customer.name };
+    }
+  }
+
+  // 3) Só nome (mesa/balcão): comanda individual sem cadastro completo.
+  if (name) return { id: null, name };
+  return { id: null, name: '' };
+}
+
 export async function registerCustomerRoutes(app: FastifyInstance) {
   app.get('/clientes', async (request) => {
     const query = z.object({ limit: z.coerce.number().int().min(1).max(100).default(50), offset: z.coerce.number().int().min(0).default(0), search: z.string().trim().max(100).optional() }).parse(request.query);

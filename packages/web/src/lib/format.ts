@@ -42,7 +42,8 @@ export function paymentLabel(method: string | null): string {
   return method ? (PAYMENT_LABEL[method] ?? method) : '—';
 }
 
-export function orderTitle(order: { type: string; tableNumber: number | null }): string {
+export function orderTitle(order: { type: string; tableNumber: number | null; customerName?: string }): string {
   if (order.type === 'local' && order.tableNumber) return `Mesa ${order.tableNumber}`;
+  if (order.customerName) return order.customerName;
   return typeLabel(order.type);
 }

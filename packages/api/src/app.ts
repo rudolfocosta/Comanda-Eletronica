@@ -15,6 +15,7 @@ import { registerProductRoutes } from './products/routes.js';
 import { registerCustomerRoutes } from './customers/routes.js';
 import { registerOrderRoutes } from './orders/routes.js';
 import { registerCashierRoutes } from './cashier/routes.js';
+import { registerCategoryRoutes } from './categories/routes.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const secret = process.env.JWT_SECRET;
@@ -49,6 +50,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(registerCustomerRoutes, { prefix: '/api/v1' });
   await app.register(registerOrderRoutes, { prefix: '/api/v1' });
   await app.register(registerCashierRoutes, { prefix: '/api/v1' });
+  await app.register(registerCategoryRoutes, { prefix: '/api/v1' });
 
   // UI embarcada (desktop .exe): serve o build do front na mesma origem da API.
   const webDir = process.env.WEB_DIR ? resolve(process.env.WEB_DIR) : resolve(process.cwd(), '../web/dist');

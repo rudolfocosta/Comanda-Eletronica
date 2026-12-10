@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { request, ApiError } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { formatCents, parseMoneyToCents } from '../lib/format';
-import type { Customer, Order, OrderType, Product } from '../lib/types';
+import type { Category, Customer, Order, OrderType, Product } from '../lib/types';
 import { PageHeader } from '../components/PageHeader';
 import { StateView } from '../components/StateView';
 import { Dialog } from '../components/Dialog';
@@ -27,12 +27,18 @@ export function NewOrderPage() {
   const navigate = useNavigate();
   const { data: products, loading, error, reload } = useResource<Product[]>(() => request<Product[]>('/produtos?limit=100'));
   const { data: customers } = useResource<Customer[]>(() => request<Customer[]>('/clientes?limit=100'));
+  const { data: categories } = useResource<Category[]>(() => request<Category[]>('/categorias'));
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('todas');
   const [lines, setLines] = useState<Line[]>([]);
   const [type, setType] = useState<OrderType>('local');
   const [tableNumber, setTableNumber] = useState('');
   const [customerId, setCustomerId] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [customerComplement, setCustomerComplement] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
   const [deliveryFee, setDeliveryFee] = useState('');
   const [note, setNote] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
@@ -40,12 +46,18 @@ export function NewOrderPage() {
   const [submitError, setSubmitError] = useState('');
   const [createdId, setCreatedId] = useState<number | null>(null);
 
-  const categories = useMemo(() => ['todas', ...new Set((products ?? []).map((product) => product.category))], [products]);
+  const categoryOptions = useMemo(() => categories ?? [], [categories]);
 
   const visibleProducts = (products ?? []).filter((product) => {
     const term = search.trim().toLowerCase();
     const matchesTerm = !term || product.name.toLowerCase().includes(term) || product.description.toLowerCase().includes(term);
-    return matchesTerm && (category === 'todas' || product.category === category);
+    const matchesCategory = category === 'todas' || String(product.categoryId ?? '') === category || product.category === category;
+    return matchesTerm && matchesCategory;
+  });
+
+  const visibleCustomers = (customers ?? []).filter((customer) => {
+    const term = customerSearch.trim().toLowerCase();
+    return !term || customer.name.toLowerCase().includes(term) || customer.phone.toLowerCase().includes(term);
   });
 
   const subtotal = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
@@ -91,8 +103,8 @@ export function NewOrderPage() {
       setSubmitError('Informe o número da mesa.');
       return;
     }
-    if (type === 'delivery' && !customerId) {
-      setSubmitError('Selecione o cliente da entrega.');
+    if (type === 'delivery' && !customerId && !customerName.trim()) {
+      setSubmitError('Selecione um cliente ou informe o nome da pessoa que receberá a entrega.');
       return;
     }
     const merged = new Map<number, { productId: number; quantity: number; note: string }>();
@@ -112,6 +124,10 @@ export function NewOrderPage() {
           type,
           tableNumber: type === 'local' ? Number(tableNumber) : null,
           customerId: customerId ? Number(customerId) : null,
+          customerName: customerName.trim() || undefined,
+          customerPhone: customerPhone.trim() || undefined,
+          customerAddress: customerAddress.trim() || undefined,
+          customerComplement: customerComplement.trim() || undefined,
           deliveryFeeCents: feeCents,
           note: note.trim(),
           items: [...merged.values()],
@@ -119,6 +135,11 @@ export function NewOrderPage() {
       });
       setCreatedId(order.id);
       setLines([]);
+      setCustomerName('');
+      setCustomerPhone('');
+      setCustomerAddress('');
+      setCustomerComplement('');
+      setCustomerId('');
       setCartOpen(false);
     } catch (cause) {
       setSubmitError(cause instanceof ApiError ? cause.message : 'Não foi possível enviar a comanda.');
@@ -191,25 +212,52 @@ export function NewOrderPage() {
                 </button>
               ))}
             </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 rounded-sm border border-line bg-surface p-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <p className="text-sm font-semibold">Cliente da comanda</p>
+                <p className="mt-0.5 text-xs leading-5 text-muted">O nome aparece na comanda. Com telefone válido, a pessoa entra no cadastro de clientes automaticamente.</p>
+              </div>
+              <label className="block sm:col-span-2">
+                <span className="mb-1.5 block text-sm font-medium">Nome do cliente{type === 'delivery' ? ' *' : ' (opcional)'}</span>
+                <input className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 text-base outline-none focus:border-brand focus:bg-white" maxLength={160} onChange={(event) => setCustomerName(event.target.value)} placeholder="Ex.: Maria Silva" value={customerName} required={type === 'delivery'} />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium">Telefone / WhatsApp</span>
+                <input autoComplete="tel" className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 font-mono text-base outline-none focus:border-brand focus:bg-white" maxLength={30} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="(11) 99999-9999" value={customerPhone} />
+                <span className="mt-1 block text-xs text-muted">Opcional em mesa/balcão; obrigatório para identificar o cadastro.</span>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium">Cliente já cadastrado</span>
+                <input className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 text-base outline-none focus:border-brand focus:bg-white" onChange={(event) => setCustomerSearch(event.target.value)} placeholder="Buscar nome ou telefone" type="search" value={customerSearch} />
+              </label>
+              {visibleCustomers.length > 0 && (
+                <div className="flex max-h-32 flex-wrap gap-1.5 sm:col-span-2" role="group" aria-label="Clientes encontrados">
+                  {visibleCustomers.slice(0, 8).map((customer) => (
+                    <button aria-pressed={customerId === String(customer.id)} className={`rounded-sm border px-2.5 py-1.5 text-xs font-medium transition ${customerId === String(customer.id) ? 'border-brand bg-brand text-white' : 'border-line bg-paper text-ink-soft hover:border-brand'}`} key={customer.id} onClick={() => { setCustomerId(String(customer.id)); setCustomerName(customer.name); setCustomerPhone(customer.phone); setCustomerAddress(customer.address); setCustomerComplement(customer.complement); }} type="button">
+                      {customer.name} · {customer.phone}
+                    </button>
+                  ))}
+                </div>
+              )}
               {type === 'local' && (
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-medium">Número da mesa</span>
-                  <input className="h-11 w-full rounded-sm border border-line-strong bg-surface px-3.5 font-mono text-base outline-none focus:border-brand" inputMode="numeric" max={999} min={1} onChange={(event) => setTableNumber(event.target.value)} required type="number" value={tableNumber} />
+                  <input className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 font-mono text-base outline-none focus:border-brand focus:bg-white" inputMode="numeric" max={999} min={1} onChange={(event) => setTableNumber(event.target.value)} required type="number" value={tableNumber} />
                 </label>
               )}
               {type === 'delivery' && (
                 <>
                   <label className="block">
-                    <span className="mb-1.5 block text-sm font-medium">Cliente</span>
-                    <select className="h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-base outline-none focus:border-brand" onChange={(event) => setCustomerId(event.target.value)} required value={customerId}>
-                      <option value="">Selecione…</option>
-                      {(customers ?? []).map((customer) => <option key={customer.id} value={customer.id}>{customer.name} · {customer.phone}</option>)}
-                    </select>
+                    <span className="mb-1.5 block text-sm font-medium">Endereço de entrega</span>
+                    <input autoComplete="street-address" className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 text-base outline-none focus:border-brand focus:bg-white" maxLength={300} onChange={(event) => setCustomerAddress(event.target.value)} placeholder="Rua, número, bairro" value={customerAddress} />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-medium">Complemento</span>
+                    <input className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 text-base outline-none focus:border-brand focus:bg-white" maxLength={200} onChange={(event) => setCustomerComplement(event.target.value)} placeholder="Apto, bloco, referência" value={customerComplement} />
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium">Taxa de entrega (R$)</span>
-                    <input className="h-11 w-full rounded-sm border border-line-strong bg-surface px-3.5 font-mono text-base outline-none focus:border-brand" inputMode="decimal" onChange={(event) => setDeliveryFee(event.target.value)} placeholder="0,00" value={deliveryFee} />
+                    <input className="h-11 w-full rounded-sm border border-line-strong bg-paper px-3.5 font-mono text-base outline-none focus:border-brand focus:bg-white" inputMode="decimal" onChange={(event) => setDeliveryFee(event.target.value)} placeholder="0,00" value={deliveryFee} />
                   </label>
                 </>
               )}
@@ -223,9 +271,10 @@ export function NewOrderPage() {
             </label>
           </div>
           <div className="mb-4 -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-            {categories.map((item) => (
-              <button aria-pressed={category === item} className={`shrink-0 rounded-sm border px-3 py-1.5 text-xs font-medium transition ${category === item ? 'border-brand bg-brand-soft text-brand-deep' : 'border-line bg-surface text-ink-soft hover:border-line-strong'}`} key={item} onClick={() => setCategory(item)} type="button">
-                {item === 'todas' ? 'Todos' : item}
+            <button aria-pressed={category === 'todas'} className={`shrink-0 rounded-sm border px-3 py-1.5 text-xs font-medium transition ${category === 'todas' ? 'border-brand bg-brand-soft text-brand-deep' : 'border-line bg-surface text-ink-soft hover:border-line-strong'}`} onClick={() => setCategory('todas')} type="button">Todos</button>
+            {categoryOptions.map((item) => (
+              <button aria-pressed={category === String(item.id)} className={`shrink-0 rounded-sm border px-3 py-1.5 text-xs font-medium transition ${category === String(item.id) ? 'border-brand bg-brand-soft text-brand-deep' : 'border-line bg-surface text-ink-soft hover:border-line-strong'}`} key={item.id} onClick={() => setCategory(String(item.id))} type="button">
+                {item.name}
               </button>
             ))}
           </div>

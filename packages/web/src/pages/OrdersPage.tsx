@@ -86,7 +86,7 @@ export function OrdersPage() {
                   <div>
                     <span className="font-mono text-[11px] text-muted">#{String(order.id).padStart(4, '0')} · {formatTime(order.createdAt)}</span>
                     <h2 className="mt-1 font-semibold">{orderTitle(order)}</h2>
-                    <p className="mt-0.5 text-xs text-muted">{order.items.length} item(ns){order.customerId ? '' : ''}</p>
+                    <p className="mt-0.5 text-xs text-muted">{order.items.length} item(ns){order.customerName ? ` · ${order.customerName}` : ''}</p>
                   </div>
                   <StatusStamp label={statusLabel(order.status)} status={order.status} />
                 </div>
@@ -120,7 +120,7 @@ export function OrdersPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-semibold">{orderTitle(selected)}</h3>
-                <p className="mt-0.5 text-xs text-muted">{formatTime(selected.createdAt)} · Garçom #{selected.waiterId}</p>
+                <p className="mt-0.5 text-xs text-muted">{formatTime(selected.createdAt)} · Garçom #{selected.waiterId}{selected.customerName ? ` · ${selected.customerName}` : ''}</p>
               </div>
               <StatusStamp label={statusLabel(selected.status)} status={selected.status} />
             </div>

@@ -20,20 +20,30 @@ export const customers = sqliteTable('clientes', {
   deletedAt: text('excluido_em'),
 }, (table) => [index('clientes_nome_idx').on(table.name), index('clientes_telefone_idx').on(table.phone)]);
 
+export const categories = sqliteTable('categorias', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('nome').notNull(),
+  active: integer('ativo', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('criado_em').notNull().$defaultFn(() => new Date().toISOString()),
+  deletedAt: text('excluido_em'),
+}, (table) => [uniqueIndex('categorias_nome_uq').on(table.name), index('categorias_nome_idx').on(table.name)]);
+
 export const products = sqliteTable('produtos', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('nome').notNull(),
   description: text('descricao').notNull().default(''),
   category: text('categoria').notNull().default('Geral'),
+  categoryId: integer('categoria_id').references(() => categories.id, { onDelete: 'restrict' }),
   priceCents: integer('preco_centavos').notNull(),
   active: integer('ativo', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('criado_em').notNull().$defaultFn(() => new Date().toISOString()),
   deletedAt: text('excluido_em'),
-}, (table) => [index('produtos_categoria_idx').on(table.category), index('produtos_nome_idx').on(table.name)]);
+}, (table) => [index('produtos_categoria_idx').on(table.category), index('produtos_nome_idx').on(table.name), index('produtos_categoria_id_idx').on(table.categoryId)]);
 
 export const orders = sqliteTable('pedidos', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   customerId: integer('cliente_id').references(() => customers.id, { onDelete: 'restrict' }),
+  customerName: text('nome_cliente').notNull().default(''),
   waiterId: integer('garcom_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
   tableNumber: integer('mesa'),
   type: text('tipo', { enum: ['local', 'balcao', 'delivery'] }).notNull(),
