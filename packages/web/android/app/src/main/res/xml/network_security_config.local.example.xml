@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Modelo LOCAL (não versionado). Copie para network_security_config.xml
+  e ajuste o(s) IP(s) do PC do caixa na rede do restaurante antes de gerar o APK
+  de produção. Nunca abra cleartext para outros domínios/IPs.
+-->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+
+  <!-- PC do caixa: troque pelo IP FIXO da estação do caixa. -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">192.168.0.100</domain>
+  </domain-config>
+</network-security-config>

@@ -68,6 +68,8 @@ O projeto já está em `packages/web/android` (appId `com.comanda.eletronica`). 
 
 No primeiro acesso no celular, informe o endereço do PC do caixa (tela de login → "Alterar endereço do servidor", ex.: `http://192.168.0.10:8787`) e entre com o usuário do garçom.
 
+> **A-05 — cleartext restrito na LAN:** por padrão o APK não permite HTTP puro (`network_security_config.xml` com `cleartextTrafficPermitted="false"` e `allowMixedContent=false`). Para a operação local, copie `android/app/src/main/res/xml/network_security_config.local.example.xml` para `network_security_config.xml`, ajuste o **IP fixo do PC do caixa** no `<domain-config>` e gere o APK. Use rede Wi-Fi exclusiva/segregada do restaurante (senha forte, sem acesso de convidados) e IP fixo/reservado (DHCP) para o caixa. TLS local com certificado/pinning é o próximo endurecimento se a LAN não for confiável.
+
 ## Testes
 
 ```powershell

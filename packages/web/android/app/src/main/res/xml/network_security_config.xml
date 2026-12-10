@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Padrão seguro: cleartext DESLIGADO para tudo.
+  Para a operação local, copie network_security_config.local.example.xml
+  para este arquivo e ajuste o IP do PC do caixa (domain-config) antes de
+  gerar o APK de produção. Nunca libere cleartext amplo.
+-->
 <network-security-config>
-    <!-- API local do restaurante (PC do caixa na LAN, HTTP puro). -->
-    <base-config cleartextTrafficPermitted="true">
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
-            <certificates src="user" />
+            <certificates src="system" />
         </trust-anchors>
     </base-config>
 </network-security-config>
