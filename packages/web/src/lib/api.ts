@@ -96,7 +96,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   const access = tokens.access();
   // Login é público: não reaproveitar um access token expirado guardado,
   // para não gerar 401 e refresh desnecessário (e estourar o rate-limit).
-  const isPublicAuth = path === '/auth/login' || path === '/auth/refresh' || path === '/setup/status' || path === '/setup';
+  const isPublicAuth = path === '/auth/login' || path === '/auth/refresh' || path === '/setup/status' || path === '/setup' || path === '/auth/logout';
   if (access && !isPublicAuth) headers.set('authorization', `Bearer ${access}`);
 
   let response: Response;

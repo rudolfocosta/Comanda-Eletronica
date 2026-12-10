@@ -9,6 +9,7 @@ let sqlite: typeof import('../src/db/index.js').sqlite;
 let adminToken = '';
 let adminRefreshToken = '';
 let waiterToken = '';
+let waiterRefreshToken = '';
 let kitchenToken = '';
 let secondWaiterToken = '';
 let productId = 0;
@@ -47,7 +48,9 @@ describe('API MVP', () => {
     const adminLogin = await login('admin', 'senha-de-teste-segura');
     adminToken = adminLogin.accessToken;
     adminRefreshToken = adminLogin.refreshToken;
-    waiterToken = (await login('garcom', 'senha-de-teste-segura')).accessToken;
+    const waiterLogin = await login('garcom', 'senha-de-teste-segura');
+    waiterToken = waiterLogin.accessToken;
+    waiterRefreshToken = waiterLogin.refreshToken;
     secondWaiterToken = (await login('garcom2', 'senha-de-teste-segura')).accessToken;
     kitchenToken = (await login('cozinha', 'senha-de-teste-segura')).accessToken;
   });
@@ -131,6 +134,40 @@ describe('API MVP', () => {
       payload: { refreshToken: adminRefreshToken },
     });
     expect(reused.statusCode).toBe(401);
+
+    // Reuso/alvo inválido não pode renovar sessão; logout invalida o token atual.
+    const afterReuse = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      payload: { refreshToken: refreshed.json().refreshToken },
+    });
+    expect(afterReuse.statusCode).toBe(200);
+    const currentRefresh = afterReuse.json().refreshToken as string;
+
+    const loggedOut = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      payload: { refreshToken: currentRefresh },
+    });
+    expect(loggedOut.statusCode).toBe(204);
+
+    const afterLogout = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      payload: { refreshToken: currentRefresh },
+    });
+    expect(afterLogout.statusCode).toBe(401);
+
+    const { createHash } = await import('node:crypto');
+    const expiredHash = createHash('sha256').update(waiterRefreshToken).digest('hex');
+    sqlite.prepare('UPDATE sessoes SET expira_em = ?, expiracao_absoluta = ? WHERE token_hash = ?')
+      .run(new Date(Date.now() - 1000).toISOString(), new Date(Date.now() - 1000).toISOString(), expiredHash);
+    const expiredRefresh = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      payload: { refreshToken: waiterRefreshToken },
+    });
+    expect(expiredRefresh.statusCode).toBe(401);
   });
 
   it('cria comanda individual: nome na comanda e cliente no cadastro por telefone', async () => {

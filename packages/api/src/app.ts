@@ -39,7 +39,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get('/health', async () => ({ status: 'ok' }));
   app.addHook('preHandler', async (request) => {
     if (!request.url.startsWith('/api/v1/')) return;
-    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh') || request.url.startsWith('/api/v1/setup/status') || request.url.startsWith('/api/v1/setup')) return;
+    if (request.url.startsWith('/api/v1/auth/login') || request.url.startsWith('/api/v1/auth/refresh') || request.url.startsWith('/api/v1/auth/logout') || request.url.startsWith('/api/v1/setup/status') || request.url.startsWith('/api/v1/setup')) return;
     await authenticate(request as never);
   });
 

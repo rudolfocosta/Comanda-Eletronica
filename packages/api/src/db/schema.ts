@@ -86,6 +86,7 @@ export const sessions = sqliteTable('sessoes', {
   userId: integer('usuario_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   tokenHash: text('token_hash').notNull(),
   expiresAt: text('expira_em').notNull(),
+  expiresAbsoluteAt: text('expiracao_absoluta'),
   revokedAt: text('revogado_em'),
   createdAt: text('criado_em').notNull().$defaultFn(() => new Date().toISOString()),
 }, (table) => [index('sessoes_usuario_idx').on(table.userId)]);
