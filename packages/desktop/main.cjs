@@ -2,8 +2,8 @@ const { app, BrowserWindow, dialog } = require('electron');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
+const fs = require('node:fs');
 const http = require('node:http');
-const net = require('node:net');
 
 const PORT = Number(process.env.COMANDA_PORT ?? 8787);
 const HOST = '127.0.0.1';
@@ -41,10 +41,20 @@ function runtimePath(...segments) {
 
 function startApi() {
   const apiRoot = runtimePath('api');
+  const serverEntry = path.join(apiRoot, 'dist', 'server.js');
 
   const webRoot = runtimePath('web');
 
-  const dbPath = path.join(app.getPath('userData'), 'comanda.db');
+  const dataDir = app.getPath('userData');
+  const dbPath = path.join(dataDir, 'comanda.db');
+  const logPath = path.join(dataDir, 'api.log');
+  const logStream = fs.createWriteStream(logPath, { flags: 'a' });
+  const logLine = (chunk) => {
+    const text = String(chunk);
+    logStream.write(text.endsWith('\n') ? text : `${text}\n`);
+    console.log(`[api] ${text.trim()}`);
+  };
+
   const env = {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
@@ -52,22 +62,32 @@ function startApi() {
     HOST,
     DB_PATH: dbPath,
     WEB_DIR: webRoot,
-    LOG_LEVEL: 'warn',
+    LOG_LEVEL: 'info',
     JWT_SECRET: process.env.JWT_SECRET ?? randomBytes(48).toString('base64url'),
   };
 
-  apiProcess = spawn(process.execPath, [path.join(apiRoot, 'server.js')], {
+  apiProcess = spawn(process.execPath, [serverEntry], {
     cwd: apiRoot,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
 
-  apiProcess.stdout.on('data', (data) => console.log(`[api] ${String(data).trim()}`));
-  apiProcess.stderr.on('data', (data) => console.error(`[api] ${String(data).trim()}`));
-  apiProcess.on('exit', (code) => {
-    if (code !== 0 && !app.isQuitting) dialog.showErrorBox('Comanda', `A API local encerrou (código ${code}). Reinicie o aplicativo.`);
+  apiProcess.stdout.on('data', logLine);
+  apiProcess.stderr.on('data', logLine);
+  apiProcess.on('error', (error) => {
+    logLine(`falha ao iniciar o processo da API: ${error.message}`);
   });
+  apiProcess.on('exit', (code, signal) => {
+    logLine(`processo da API encerrou (código ${code}, sinal ${signal ?? '—'}). Log: ${logPath}`);
+    if (!app.isQuitting) {
+      dialog.showErrorBox(
+        'Comanda — API local',
+        `A API local encerrou (código ${code}).\n\nLog completo: ${logPath}`,
+      );
+    }
+  });
+  return { logPath };
 }
 
 function createWindow() {
@@ -85,6 +105,16 @@ function createWindow() {
       sandbox: true,
     },
   });
+  const rendererLog = path.join(app.getPath('userData'), 'renderer.log');
+  mainWindow.webContents.on('console-message', (_event, level, message) => {
+    try { fs.appendFileSync(rendererLog, `[renderer:${level}] ${message}\n`); } catch { /* log best-effort */ }
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    try { fs.appendFileSync(rendererLog, `[renderer-gone] ${JSON.stringify(details)}\n`); } catch { /* log best-effort */ }
+  });
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    try { fs.appendFileSync(rendererLog, `[load-failed] ${errorCode} ${errorDescription} ${validatedURL}\n`); } catch { /* log best-effort */ }
+  });
   mainWindow.loadURL(`http://${HOST}:${PORT}/`);
 }
 
@@ -100,11 +130,14 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    startApi();
+    const { logPath } = startApi();
     try {
       await waitForServer();
     } catch (error) {
-      dialog.showErrorBox('Comanda', `Não foi possível iniciar a API local: ${error.message}`);
+      dialog.showErrorBox(
+        'Comanda — API local',
+        `Não foi possível iniciar a API local: ${error.message}\n\nLog: ${logPath}`,
+      );
       app.quit();
       return;
     }

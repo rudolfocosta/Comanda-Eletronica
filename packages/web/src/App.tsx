@@ -23,6 +23,8 @@ function RequireAuth({ roles, children }: { roles?: Role[]; children: React.Reac
 }
 
 function Layout() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
   return (
     <Shell>
       <Outlet />
@@ -40,7 +42,7 @@ export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <Guarded><HomePage /></Guarded> },
       { path: 'produtos', element: <Guarded roles={['admin', 'garcom']}><ProductsPage /></Guarded> },
       { path: 'clientes', element: <Guarded roles={['admin', 'garcom']}><CustomersPage /></Guarded> },
       { path: 'pedidos/novo', element: <Guarded roles={['admin', 'garcom']}><NewOrderPage /></Guarded> },
