@@ -16,7 +16,7 @@ export function Dialog({ open, title, description, onClose, children, footer }: 
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') return;
       if (event.key === 'Tab' && panel.current) {
         const focusable = panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
         if (focusable.length === 0) return;
@@ -32,7 +32,7 @@ export function Dialog({ open, title, description, onClose, children, footer }: 
       }
     };
     document.addEventListener('keydown', onKeyDown);
-    const firstInput = panel.current?.querySelector<HTMLElement>('input, textarea, select, button');
+    const firstInput = panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select');
     firstInput?.focus();
     document.body.style.overflow = 'hidden';
     return () => {
@@ -40,7 +40,7 @@ export function Dialog({ open, title, description, onClose, children, footer }: 
       document.body.style.overflow = '';
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -53,11 +53,11 @@ export function Dialog({ open, title, description, onClose, children, footer }: 
             <h2 className="text-base font-semibold tracking-tight" id="dialog-title">{title}</h2>
             {description && <p className="mt-1 text-sm leading-5 text-ink-soft" id="dialog-desc">{description}</p>}
           </div>
-          <button aria-label="Fechar" className="-mr-1 grid h-9 w-9 place-items-center rounded-sm text-muted transition hover:bg-paper hover:text-ink" onClick={onClose} type="button">
+          <button aria-label="Fechar" className="-mr-1 grid h-9 w-9 place-items-center rounded-sm text-muted transition hover:bg-paper hover:text-ink" onClick={onClose} type="button" tabIndex={-1}>
             <svg aria-hidden="true" fill="none" height="16" viewBox="0 0 16 16" width="16"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" /></svg>
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4" onKeyDown={(e) => e.stopPropagation()}>{children}</div>
         {footer && <footer className="flex justify-end gap-2 border-t border-line bg-paper px-5 py-3.5">{footer}</footer>}
       </div>
     </div>
