@@ -92,7 +92,10 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
   const access = tokens.access();
-  if (access) headers.set('authorization', `Bearer ${access}`);
+  // Login é público: não reaproveitar um access token expirado guardado,
+  // para não gerar 401 e refresh desnecessário (e estourar o rate-limit).
+  const isPublicAuth = path === '/auth/login' || path === '/auth/refresh' || path === '/setup/status' || path === '/setup';
+  if (access && !isPublicAuth) headers.set('authorization', `Bearer ${access}`);
 
   let response: Response;
   try {
@@ -101,7 +104,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
     throw new ApiError(0, 'network_error', 'Sem conexão com o servidor. Verifique o Wi-Fi e tente novamente.');
   }
 
-  if (response.status === 401 && retry && tokens.refresh()) {
+  if (response.status === 401 && retry && !isPublicAuth && tokens.refresh()) {
     const renewed = await ensureFreshSession();
     if (renewed) return request<T>(path, init, false);
   }

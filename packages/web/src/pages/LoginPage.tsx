@@ -27,6 +27,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(username.trim(), password);
+      navigate('/', { replace: true });
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'Não foi possível entrar. Tente novamente.');
     } finally {
